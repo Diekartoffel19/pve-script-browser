@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>PVE Skriptregal</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="frame bar">
+      <a class="brand" href="/"><span class="mark" aria-hidden="true">&gt;_</span> PVE Skriptregal</a>
+      <a class="upstream" href="https://github.com/community-scripts/ProxmoxVE" target="_blank" rel="noopener">Community Scripts <span aria-hidden="true">↗</span></a>
+    </div>
+  </header>
+  <main class="frame">
+    <section class="intro" aria-labelledby="title">
+      <div>
+        <h1 id="title">Proxmox-Skriptkatalog</h1>
+        <p>Finde Community-Skripte und kopiere den Befehl für deine Proxmox-Konsole.</p>
+      </div>
+      <p id="catalog-status" class="status" role="status">Katalog wird geladen …</p>
+    </section>
+    <div class="workspace">
+      <aside class="sidebar" aria-label="Kategorien">
+        <div id="filters" class="filters" aria-label="Katalog filtern">
+          <button type="button" data-filter="all" aria-pressed="true"><span>Alle Skripte</span><span class="count"></span></button>
+          <button type="button" data-filter="favorites" aria-pressed="false"><span>Favoriten</span><span class="count"></span></button>
+          <button type="button" data-filter="ct" aria-pressed="false"><span>LXC</span><span class="count"></span></button>
+          <button type="button" data-filter="vm" aria-pressed="false"><span>Virtuelle Maschinen</span><span class="count"></span></button>
+          <button type="button" data-filter="tools/pve" aria-pressed="false"><span>Host-Werkzeuge</span><span class="count"></span></button>
+          <button type="button" data-filter="turnkey" aria-pressed="false"><span>TurnKey</span><span class="count"></span></button>
+        </div>
+      </aside>
+      <section class="results" aria-label="Skripte">
+        <label class="search">
+          <span aria-hidden="true">⌕</span>
+          <input id="search" type="search" aria-label="Skripte suchen" placeholder="Skript suchen, z. B. Jellyfin" autocomplete="off">
+        </label>
+        <div class="result-heading">
+          <h2 id="result-title">Alle Skripte</h2>
+          <span id="result-count" aria-live="polite"></span>
+        </div>
+        <div id="script-list" class="script-list"></div>
+        <p id="empty" class="empty" hidden></p>
+        <button id="retry" class="button" type="button" hidden>Erneut laden</button>
+        <button id="more" class="button more" type="button" hidden>Weitere Skripte anzeigen</button>
+      </section>
+    </div>
+  </main>
+  <template id="script-template">
+    <article class="script">
+      <div class="script-info">
+        <span class="tag"></span>
+        <div>
+          <h3></h3>
+          <code class="path"></code>
+        </div>
+      </div>
+      <div class="actions">
+        <a class="source" target="_blank" rel="noopener">Quellcode <span aria-hidden="true">↗</span></a>
+        <button type="button" class="button show-command">Befehl anzeigen</button>
+        <button type="button" class="favorite"></button>
+      </div>
+    </article>
+  </template>
+  <dialog id="command-dialog" aria-labelledby="command-title">
+    <form method="dialog" class="dialog-head">
+      <h2 id="command-title"></h2>
+      <button class="favorite" aria-label="Schließen" autofocus>×</button>
+    </form>
+    <p>Auf dem Proxmox-Host in der Shell ausführen. Prüfe zuvor den Quellcode.</p>
+    <textarea id="command" aria-label="Shell-Befehl" readonly rows="4"></textarea>
+    <div class="dialog-actions">
+      <a id="command-source" class="source" target="_blank" rel="noopener">Quellcode ansehen ↗</a>
+      <button id="copy" class="button primary" type="button">Befehl kopieren</button>
+    </div>
+    <p id="copy-status" aria-live="polite"></p>
+  </dialog>
+</body>
+</html>
