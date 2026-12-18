@@ -2,7 +2,7 @@
 set -Eeuo pipefail
 app=/opt/ProxmoxVE-Local
 source_commit=df783e636a3b16ff6121e84aa66399d30f4e131f
-release=https://raw.githubusercontent.com/Diekartoffel19/pve-script-browser/v1.0.0
+release=https://raw.githubusercontent.com/Diekartoffel19/pve-script-browser/v1.0.1
 if (( EUID != 0 )) || command -v pveversion >/dev/null || [[ -e "$app" ]]; then
   echo 'Für die Erstinstallation in einem neuen Debian-LXC vorgesehen.' >&2
   exit 1
@@ -10,7 +10,7 @@ fi
 export DEBIAN_FRONTEND=noninteractive
 apt-get -o Acquire::Retries=3 update
 apt-get -o Acquire::Retries=3 install -y --no-install-recommends ca-certificates curl git openssh-client \
-  build-essential python3 openssl xz-utils iproute2
+  build-essential python3 openssl xz-utils iproute2 sshpass expect rsync
 stage=$(mktemp -d)
 trap 'rm -rf -- "$stage"' EXIT
 download() {

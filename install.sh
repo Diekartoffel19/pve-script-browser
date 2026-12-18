@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
-installer_url=https://raw.githubusercontent.com/Diekartoffel19/pve-script-browser/v1.0.0/container.sh
+installer_url=https://raw.githubusercontent.com/Diekartoffel19/pve-script-browser/v1.0.1/container.sh
 template_storage=${TEMPLATE_STORAGE:-local}
 bridge=${BRIDGE:-vmbr0}
 hostname=${LXC_HOSTNAME:-pve-scripts-local}
