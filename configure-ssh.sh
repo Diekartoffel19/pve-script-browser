@@ -28,29 +28,6 @@ if [[ "$host_key" != ssh-ed25519\ * ]]; then
   echo 'OpenSSH benötigt einen aktiven Ed25519-Hostschlüssel.' >&2
   exit 1
 fi
-cat > "$stage/host-helper" <<'HOST'
-#!/usr/bin/env bash
-set -Eeuo pipefail
-readonly original=${SSH_ORIGINAL_COMMAND:-}
-if [[ "$original" == 'pve-script-browser check' ]]; then
-  printf 'PVE-Skriptregal SSH OK\n'
-  exit 0
-fi
-if [[ ! "$original" =~ ^pve-script-browser\ ([a-f0-9]{40})\ ((ct|vm|turnkey)/[a-z0-9][a-z0-9._-]*\.sh)$ ]]; then
-  echo 'Dieser Schlüssel ist für Community-Installer eingerichtet.' >&2
-  exit 1
-fi
-revision=${BASH_REMATCH[1]}
-path=${BASH_REMATCH[2]}
-stage=$(mktemp -d)
-trap 'rm -rf -- "$stage"' EXIT
-url="https://raw.githubusercontent.com/community-scripts/ProxmoxVE/$revision/$path"
-cd /root
-curl -fLSs --retry 2 --connect-timeout 15 --max-time 90 "$url" -o "$stage/installer.sh"
-bash "$stage/installer.sh"
-HOST
-install -m 0755 "$stage/host-helper" /usr/local/sbin/pve-script-browser-ssh
-
 directory=/etc/pve-script-browser/ssh
 public_key=$(pct exec "$ctid" -- bash -s -- "$directory" "$host" "$host_key" <<'KEY'
 set -Eeuo pipefail
@@ -73,13 +50,9 @@ if [[ ! "$public_key" =~ ^ssh-ed25519\ [A-Za-z0-9+/=]+$ ]]; then
   exit 1
 fi
 
-umask 077
-install -d -m 0700 /root/.ssh
-authorized=/root/.ssh/authorized_keys
-line="from=\"$ct_ip\",restrict,pty,command=\"/usr/local/sbin/pve-script-browser-ssh\" $public_key pve-script-browser-$ctid"
-if ! grep -Fx -- "$line" "$authorized" >/dev/null 2>&1; then
-  printf '%s\n' "$line" >> "$authorized"
-fi
+curl -fLSs --retry 2 --connect-timeout 10 --max-time 60 \
+  https://raw.githubusercontent.com/Diekartoffel19/pve-script-browser/v0.3.0/authorize-host.sh -o "$stage/authorize-host.sh"
+bash "$stage/authorize-host.sh" "$ct_ip" "$public_key"
 
 pct exec "$ctid" -- bash -s -- "$directory" "$host" "$ct_ip" <<'GUEST'
 set -Eeuo pipefail

@@ -41,7 +41,8 @@ function showCommand(script) {
   openSSH.hidden = !catalog.ssh || !["ct", "vm", "turnkey"].includes(script.category);
   openSSH.onclick = () => {
     dialog.close();
-    openInstaller(script, catalog.revision);
+    if (savedServers.length) openInstaller(script, catalog.revision);
+    else setPage("servers");
   };
   dialog.showModal();
 }
@@ -120,7 +121,6 @@ async function loadCatalog() {
     const response = await fetch("/api/catalog");
     if (!response.ok) throw new Error("catalog unavailable");
     catalog = await response.json();
-    document.querySelector("#setup-ssh").hidden = catalog.ssh;
     const updated = new Intl.DateTimeFormat("de-DE", {dateStyle: "medium", timeStyle: "short"})
       .format(catalog.updated * 1000);
     status.textContent = (catalog.stale ? "Zwischengespeichert · " : "Stand ") + updated;

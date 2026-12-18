@@ -10,16 +10,59 @@
   <script src="/vendor/xterm.js" defer></script>
   <script src="/vendor/addon-fit.js" defer></script>
   <script src="/terminal.js" defer></script>
+  <script src="/servers.js" defer></script>
   <script src="/app.js" defer></script>
 </head>
 <body>
   <header class="site-header">
     <div class="frame bar">
       <a class="brand" href="/"><span class="mark" aria-hidden="true">&gt;_</span> PVE Skriptregal</a>
-      <a class="upstream" href="https://github.com/community-scripts/ProxmoxVE" target="_blank" rel="noopener">Community Scripts <span aria-hidden="true">↗</span></a>
+      <nav class="page-nav" aria-label="Bereich">
+        <button type="button" data-page="servers" aria-current="page">Server</button>
+        <button type="button" data-page="catalog">Skriptkatalog</button>
+      </nav>
     </div>
   </header>
-  <main class="frame">
+  <main class="frame" id="servers-page">
+    <section class="intro">
+      <div><h1>Proxmox-Server</h1><p>Hosts verbinden und virtuelle Maschinen sowie Container verwalten.</p></div>
+      <button id="add-server" class="button primary" type="button" hidden>+ Server hinzufügen</button>
+    </section>
+    <p id="servers-status" role="status">Serververwaltung wird geladen …</p>
+    <form id="admin-login" class="admin-login" hidden>
+      <label for="admin-key">Installationsschlüssel</label>
+      <div>
+        <input id="admin-key" type="password" autocomplete="off" pattern="[a-f0-9]{64}" required>
+        <button class="button primary" type="submit">Entsperren</button>
+      </div>
+    </form>
+    <div id="server-workspace" class="workspace" hidden>
+      <aside id="server-list" class="filters" aria-label="Gespeicherte Server"></aside>
+      <section class="results" id="server-details" hidden>
+        <div class="detail-head">
+          <div><h2 id="host-name"></h2><p id="host-status" role="status"></p></div>
+          <div class="detail-actions">
+            <a id="host-web" class="source" target="_blank" rel="noopener">Proxmox öffnen ↗</a>
+            <button id="refresh-host" class="button" type="button">Aktualisieren</button>
+            <button id="edit-host" class="button" type="button">Bearbeiten</button>
+          </div>
+        </div>
+        <div id="host-metrics" class="host-metrics"></div>
+        <h3 class="subheading">Virtuelle Maschinen und Container</h3>
+        <div class="table-scroll">
+          <table class="guest-table">
+            <thead><tr><th>Gast</th><th>Node</th><th>Status</th><th>Aktionen</th></tr></thead>
+            <tbody id="guest-list"></tbody>
+          </table>
+        </div>
+        <div class="host-resources">
+          <section><h3>Speicher</h3><ul id="storage-list"></ul></section>
+          <section><h3>Netzwerk</h3><ul id="network-list"></ul></section>
+        </div>
+      </section>
+    </div>
+  </main>
+  <main class="frame" id="catalog-page" hidden>
     <section class="intro" aria-labelledby="title">
       <div>
         <h1 id="title">Proxmox-Skriptkatalog</h1>
@@ -27,7 +70,6 @@
       </div>
       <div class="catalog-meta">
         <p id="catalog-status" class="status" role="status">Katalog wird geladen …</p>
-        <a id="setup-ssh" class="upstream" href="https://github.com/Diekartoffel19/pve-script-browser#ssh-installation-im-browser-aktivieren" target="_blank" rel="noopener" hidden>SSH einrichten ↗</a>
       </div>
     </section>
     <div class="workspace">
@@ -73,6 +115,32 @@
       </div>
     </article>
   </template>
+  <dialog id="server-dialog" aria-labelledby="server-dialog-title">
+    <form method="dialog" class="dialog-head">
+      <h2 id="server-dialog-title">Server hinzufügen</h2>
+      <button class="favorite" aria-label="Schließen">×</button>
+    </form>
+    <form id="server-form" method="dialog" class="server-form">
+      <label>Name<input name="name" maxlength="80" placeholder="Homelab" required></label>
+      <div class="server-form-row">
+        <label>Proxmox-IPv4<input name="host" placeholder="192.168.1.10" required></label>
+        <label>SSH-Port<input name="port" type="number" min="1" max="65535" value="22" required></label>
+      </div>
+      <details open>
+        <summary>SSH auf diesem Proxmox-Host freigeben</summary>
+        <p>Führe den angezeigten Befehl als root auf dem Proxmox-Host aus. Verwende die IPv4, mit der der Skriptregal-Container diesen Host erreicht.</p>
+        <label>Skriptregal-IPv4<input id="pair-source" placeholder="192.168.1.50"></label>
+        <label>Kopplungsbefehl<textarea id="pair-command" readonly rows="3"></textarea></label>
+        <button id="copy-pair" type="button" class="button">Befehl kopieren</button>
+      </details>
+      <label>Öffentlicher Hostschlüssel<input name="key" autocomplete="off" placeholder="ssh-ed25519 AAAA…" required></label>
+      <p id="server-form-status" role="status"></p>
+      <div class="dialog-actions">
+        <button id="remove-host" class="button" type="button" hidden>Aus Liste entfernen</button>
+        <button id="save-host" class="button primary" type="submit">Verbindung prüfen und speichern</button>
+      </div>
+    </form>
+  </dialog>
   <dialog id="command-dialog" aria-labelledby="command-title">
     <form method="dialog" class="dialog-head">
       <h2 id="command-title"></h2>
@@ -94,8 +162,8 @@
     </form>
     <p>Wähle im Installer <strong>Advanced Settings</strong>, wenn angeboten. Dort legst du zum Beispiel Speicher, Bridge, IP-Adresse, CPU und RAM fest.</p>
     <form id="terminal-login" method="dialog">
-      <label for="ssh-token">Installationsschlüssel</label>
-      <input id="ssh-token" type="password" autocomplete="off" required pattern="[a-f0-9]{64}">
+      <label for="terminal-server">Zielserver</label>
+      <select id="terminal-server" required></select>
       <button class="button primary" type="submit">Installer starten</button>
     </form>
     <div id="terminal-screen" hidden></div>

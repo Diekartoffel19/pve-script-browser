@@ -4,7 +4,7 @@ const terminalDialog = document.querySelector("#terminal-dialog");
 const terminalLogin = document.querySelector("#terminal-login");
 const terminalScreen = document.querySelector("#terminal-screen");
 const terminalStatus = document.querySelector("#terminal-status");
-const sshToken = document.querySelector("#ssh-token");
+const terminalServer = document.querySelector("#terminal-server");
 const terminalStart = terminalLogin.querySelector("button");
 const encoder = new TextEncoder();
 const pause = (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds));
@@ -16,6 +16,8 @@ let token = "";
 
 function openInstaller(script, revision) {
   selectedScript = {path: script.path, revision};
+  terminalServer.replaceChildren(...savedServers.map((host) => new Option(host.name, host.id)));
+  if (selectedHost) terminalServer.value = selectedHost;
   document.querySelector("#terminal-title").textContent = "SSH-Installation · " + (active?.path || script.name);
   terminalLogin.hidden = Boolean(active);
   terminalScreen.hidden = !active;
@@ -24,7 +26,7 @@ function openInstaller(script, revision) {
   if (active) fitTerminal();
 }
 
-async function terminalRequest(path, body) {
+async function authenticatedRequest(path, body) {
   const headers = {Authorization: "Bearer " + token};
   const options = {headers};
   if (body) {
@@ -32,7 +34,7 @@ async function terminalRequest(path, body) {
     headers["Content-Type"] = "application/json";
     options.body = JSON.stringify(body);
   }
-  const response = await fetch("/api/ssh/" + path, options);
+  const response = await fetch("/api/" + path, options);
   const result = await response.json();
   if (!response.ok && !result.id) {
     const error = new Error(result.error || "SSH-Verbindung unterbrochen.");
@@ -42,6 +44,9 @@ async function terminalRequest(path, body) {
   return result;
 }
 
+function terminalRequest(path, body) {
+  return authenticatedRequest("ssh/" + path, body);
+}
 function terminalSize() {
   return {columns: Math.max(12, Math.min(terminal.cols, 350)), rows: Math.max(5, Math.min(terminal.rows, 150))};
 }
@@ -112,7 +117,6 @@ async function sendInputs(session) {
 terminalLogin.addEventListener("submit", async (event) => {
   event.preventDefault();
   if (active) return;
-  token = sshToken.value;
   terminalStart.disabled = true;
   terminalStatus.textContent = "SSH-Verbindung wird gestartet …";
   try {
@@ -132,12 +136,11 @@ terminalLogin.addEventListener("submit", async (event) => {
       new ResizeObserver(fitTerminal).observe(terminalScreen);
     }
     fitAddon.fit();
-    const result = await terminalRequest("session", {...selectedScript, ...terminalSize()});
+    const result = await terminalRequest("session", {...selectedScript, server: terminalServer.value, ...terminalSize()});
     terminal.reset();
     active = {id: result.id, path: result.path, pending: "", sending: false};
     document.querySelector("#terminal-title").textContent = "SSH-Installation · " + result.path;
     terminalLogin.hidden = true;
-    sshToken.value = "";
     terminalStatus.textContent = result.host ? "SSH · " + result.host : "Laufendes Terminal wieder geöffnet.";
     terminal.focus();
     void readTerminal(active);

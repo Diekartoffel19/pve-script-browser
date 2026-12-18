@@ -1,7 +1,6 @@
 import base64
 import hashlib
 import hmac
-import ipaddress
 import json
 import os
 import re
@@ -11,6 +10,8 @@ import subprocess
 import threading
 import time
 from pathlib import Path
+
+from hosts import Hosts
 
 
 INSTALL_PATH = re.compile(r"(ct|vm|turnkey)/[a-z0-9][a-z0-9._-]*\.sh")
@@ -100,15 +101,15 @@ class Session:
 
 
 class SSHInstaller:
-    def __init__(self, directory):
+    def __init__(self, directory, state):
         self.directory = Path(directory)
         config = json.loads((self.directory / "config.json").read_text(encoding="utf-8"))
-        self.host = str(ipaddress.IPv4Address(config["host"]))
         self.password_hash = config["token_sha256"]
         if not re.fullmatch(r"[a-f0-9]{64}", self.password_hash):
             raise ValueError("Ungültige SSH-Konfiguration")
         self.lock = threading.Lock()
         self.session = None
+        self.hosts = Hosts(directory, state, config)
 
     def authorized(self, header):
         scheme, _, token = (header or "").partition(" ")
@@ -117,21 +118,14 @@ class SSHInstaller:
         digest = hashlib.sha256(token.encode("ascii")).hexdigest()
         return hmac.compare_digest(digest, self.password_hash)
 
-    def start(self, revision, path, columns, rows):
+    def start(self, host_id, revision, path, columns, rows):
         if not COMMIT.fullmatch(revision) or not INSTALL_PATH.fullmatch(path):
             raise ValueError("Ungültiges Installationsskript")
         with self.lock:
             if self.session and self.session.exit_code is None:
                 raise RuntimeError("Eine Installation läuft bereits.")
-            self.session = Session([
-                "/usr/bin/ssh", "-tt", "-F", "/dev/null", "-e", "none",
-                "-o", "BatchMode=yes", "-o", "IdentitiesOnly=yes",
-                "-o", "StrictHostKeyChecking=yes", "-o", "UpdateHostKeys=no",
-                "-o", f"UserKnownHostsFile={self.directory / 'known_hosts'}",
-                "-o", "GlobalKnownHostsFile=/dev/null",
-                "-o", "ClearAllForwardings=yes", "-o", "ForwardAgent=no",
-                "-o", "ConnectTimeout=10", "-o", "ServerAliveInterval=15",
-                "-o", "ServerAliveCountMax=3", "-i", str(self.directory / "id_ed25519"),
-                f"root@{self.host}", f"pve-script-browser {revision} {path}",
-            ], path, columns, rows)
+            record = self.hosts.get(host_id)
+            command = self.hosts.command(record, f"pve-script-browser {revision} {path}", interactive=True)
+            self.session = Session(command, path, columns, rows)
+            self.session.host = record["name"]
             return self.session
