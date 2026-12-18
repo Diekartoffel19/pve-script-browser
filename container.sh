@@ -2,7 +2,7 @@
 set -Eeuo pipefail
 app=/opt/ProxmoxVE-Local
 source_commit=df783e636a3b16ff6121e84aa66399d30f4e131f
-release=https://raw.githubusercontent.com/Diekartoffel19/pve-script-browser/v1.0.1
+release=https://raw.githubusercontent.com/Diekartoffel19/pve-script-browser/v1.1.0
 if (( EUID != 0 )) || command -v pveversion >/dev/null || [[ -e "$app" ]]; then
   echo 'Für die Erstinstallation in einem neuen Debian-LXC vorgesehen.' >&2
   exit 1
@@ -31,31 +31,8 @@ sed -i "s/^JWT_SECRET=.*/JWT_SECRET=$(openssl rand -hex 48)/" .env
 export NEXT_TELEMETRY_DISABLED=1
 npm ci --include=dev --no-audit --no-fund
 node_modules/.bin/prisma migrate deploy
-node_modules/.bin/next build --webpack
-
-if ! curl -fsS --max-time 12 'https://db.community-scripts.org/api/collections/script_scripts/records?perPage=1&fields=slug' |
-  node -e 'if (!JSON.parse(require("fs").readFileSync(0, "utf8")).items[0]?.slug) process.exit(1)' 2>/dev/null; then
-  echo 'Katalogdienst unerreichbar. Verwende die mitgelieferten Skriptdaten.'
-  download "$release/catalog.mjs" catalog.mjs
-  download "$release/metadata.json" metadata.json
-  sed -i 's|^PB_URL=.*|PB_URL="http://127.0.0.1:3198"|' .env
-  cat > /etc/systemd/system/pvelocal-catalog.service <<'UNIT'
-[Unit]
-Description=PVE Scripts Local catalog snapshot
-Before=pvescriptslocal.service
-
-[Service]
-WorkingDirectory=/opt/ProxmoxVE-Local
-ExecStart=/usr/local/bin/node catalog.mjs
-Restart=on-failure
-DynamicUser=yes
-
-[Install]
-WantedBy=multi-user.target
-UNIT
-  systemctl daemon-reload
-  systemctl enable --now pvelocal-catalog.service
-fi
+download "$release/setup-catalog.sh" "$stage/setup-catalog.sh"
+bash "$stage/setup-catalog.sh"
 cat > /etc/systemd/system/pvescriptslocal.service <<'UNIT'
 [Unit]
 Description=PVE Scripts Local
