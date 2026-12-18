@@ -31,6 +31,7 @@ h1, h2, h3, p { margin: 0; }
 h1 { font-size: clamp(2rem, 5vw, 3.4rem); letter-spacing: -.065em; line-height: 1.05; }
 .intro p { color: var(--muted); margin-top: 14px; }
 .status { font: .74rem ui-monospace, monospace; text-align: right; }
+.catalog-meta { display: grid; justify-items: end; gap: 7px; }
 .workspace { display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 24px; padding-bottom: 52px; }
 .filters { display: grid; gap: 4px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 8px; }
 .filters button {
@@ -92,11 +93,23 @@ textarea {
 }
 .primary { background: var(--accent); border-color: var(--accent); color: #1a2610; font-weight: 700; }
 #copy-status { min-height: 1.1em; margin-bottom: 0; }
+#terminal-dialog { width: min(1020px, calc(100% - 24px)); }
+#terminal-login { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
+#ssh-token {
+  flex: 1; min-width: min(200px, 100%); padding: 8px 10px;
+  border: 1px solid var(--line); border-radius: 8px; background: #101417; color: inherit;
+}
+#terminal-screen {
+  height: clamp(260px, 61vh, 655px); width: 100%; overflow: hidden;
+  background: #0d1114; padding: 7px; border: 1px solid var(--line); border-radius: 8px;
+}
+.dialog-actions { flex-wrap: wrap; }
 @media (max-width: 800px) {
   .workspace { grid-template-columns: 1fr; gap: 14px; }
   .filters { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .intro { align-items: start; flex-direction: column; padding-top: 36px; }
   .status { text-align: left; }
+  .catalog-meta { justify-items: start; }
 }
 @media (max-width: 540px) {
   .frame { width: calc(100% - 28px); }

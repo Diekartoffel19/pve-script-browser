@@ -6,6 +6,10 @@
   <meta name="color-scheme" content="dark">
   <title>PVE Skriptregal</title>
   <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/vendor/xterm.css">
+  <script src="/vendor/xterm.js" defer></script>
+  <script src="/vendor/addon-fit.js" defer></script>
+  <script src="/terminal.js" defer></script>
   <script src="/app.js" defer></script>
 </head>
 <body>
@@ -21,7 +25,10 @@
         <h1 id="title">Proxmox-Skriptkatalog</h1>
         <p>Finde Community-Skripte und kopiere den Befehl für deine Proxmox-Konsole.</p>
       </div>
-      <p id="catalog-status" class="status" role="status">Katalog wird geladen …</p>
+      <div class="catalog-meta">
+        <p id="catalog-status" class="status" role="status">Katalog wird geladen …</p>
+        <a id="setup-ssh" class="upstream" href="https://github.com/Diekartoffel19/pve-script-browser#ssh-installation-im-browser-aktivieren" target="_blank" rel="noopener" hidden>SSH einrichten ↗</a>
+      </div>
     </section>
     <div class="workspace">
       <aside class="sidebar" aria-label="Kategorien">
@@ -71,13 +78,28 @@
       <h2 id="command-title"></h2>
       <button class="favorite" aria-label="Schließen" autofocus>×</button>
     </form>
-    <p>Auf dem Proxmox-Host in der Shell ausführen. Prüfe zuvor den Quellcode.</p>
+    <p>Prüfe den Quellcode vor der Installation. Den Befehl kannst du auch in der Shell des Proxmox-Hosts ausführen.</p>
     <textarea id="command" aria-label="Shell-Befehl" readonly rows="4"></textarea>
     <div class="dialog-actions">
       <a id="command-source" class="source" target="_blank" rel="noopener">Quellcode ansehen ↗</a>
       <button id="copy" class="button primary" type="button">Befehl kopieren</button>
+      <button id="open-ssh" class="button primary" type="button" hidden>Per SSH installieren</button>
     </div>
     <p id="copy-status" aria-live="polite"></p>
+  </dialog>
+  <dialog id="terminal-dialog" aria-labelledby="terminal-title">
+    <form method="dialog" class="dialog-head">
+      <h2 id="terminal-title">SSH-Installation</h2>
+      <button class="favorite" aria-label="Terminalfenster schließen">×</button>
+    </form>
+    <p>Wähle im Installer <strong>Advanced Settings</strong>, wenn angeboten. Dort legst du zum Beispiel Speicher, Bridge, IP-Adresse, CPU und RAM fest.</p>
+    <form id="terminal-login" method="dialog">
+      <label for="ssh-token">Installationsschlüssel</label>
+      <input id="ssh-token" type="password" autocomplete="off" required pattern="[a-f0-9]{64}">
+      <button class="button primary" type="submit">Installer starten</button>
+    </form>
+    <div id="terminal-screen" hidden></div>
+    <p id="terminal-status" role="status"></p>
   </dialog>
 </body>
 </html>

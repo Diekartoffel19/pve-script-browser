@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
-release=v0.1.0
+release=v0.2.0
 repository=https://github.com/Diekartoffel19/pve-script-browser
 app_dir=/opt/pve-script-browser
 unit=pve-script-browser.service
@@ -17,7 +17,7 @@ fi
 
 export DEBIAN_FRONTEND=noninteractive
 apt-get -o Acquire::Retries=3 update
-apt-get -o Acquire::Retries=3 install -y --no-install-recommends ca-certificates curl python3
+apt-get -o Acquire::Retries=3 install -y --no-install-recommends ca-certificates curl openssh-client openssl python3
 
 install -d -m 0755 "$app_dir/releases"
 exec 9>"$app_dir/.install.lock"
@@ -28,6 +28,7 @@ curl -fLSs --retry 3 --connect-timeout 15 --max-time 120 "$repository/archive/re
 mkdir "$stage/app"
 tar -xzf "$stage/release.tar.gz" --strip-components=1 -C "$stage/app"
 python3 -m py_compile "$stage/app/app.py"
+python3 -m py_compile "$stage/app/ssh_install.py"
 
 if ! id pve-script-browser >/dev/null 2>&1; then
   useradd --system --user-group --no-create-home --shell /usr/sbin/nologin pve-script-browser
@@ -46,12 +47,18 @@ systemctl enable "$unit"
 systemctl restart "$unit"
 
 port=8787
+protocol=http
+health_options=()
+if [[ -f /etc/pve-script-browser/ssh/config.json ]]; then
+  protocol=https
+  health_options=(--insecure)
+fi
 if [[ -r /etc/default/pve-script-browser ]]; then
   # The administrator may override both values in the systemd environment file.
   printf 'Dienst gestartet. Adresse und Port stehen in /etc/default/pve-script-browser.\n'
 else
   for attempt in {1..15}; do
-    if curl -fsS --max-time 2 "http://127.0.0.1:$port/" >/dev/null; then
+    if curl -fsS "${health_options[@]}" --max-time 2 "$protocol://127.0.0.1:$port/" >/dev/null; then
       break
     fi
     if (( attempt == 15 )); then
@@ -61,6 +68,6 @@ else
     sleep 1
   done
   read -r address _ <<< "$(hostname -I)"
-  printf 'PVE Skriptregal läuft auf http://%s:%s\n' "${address:-CONTAINER-IP}" "$port"
+  printf 'PVE Skriptregal läuft auf %s://%s:%s\n' "$protocol" "${address:-CONTAINER-IP}" "$port"
 fi
 systemctl is-active --quiet "$unit"
